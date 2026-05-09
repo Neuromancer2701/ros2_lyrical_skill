@@ -102,3 +102,23 @@ setup() {
   [[ "$output" == *"cpp-pre20-on-lyrical"* ]]
   [[ "$output" == *"[BUILD-BREAK]"* ]]
 }
+
+@test "build/ install/ log/ are not scanned" {
+  TMP="$(mktemp -d)"
+  cd "$TMP"
+  git init -q
+  git config user.email "x@x" && git config user.name "x"
+  echo "build/" > .gitignore
+  echo "install/" >> .gitignore
+  echo "log/" >> .gitignore
+  mkdir -p build install log src
+  cat > build/teleop.cpp <<'EOF'
+#include "geometry_msgs/msg/twist.hpp"
+auto pub = create_publisher<geometry_msgs::msg::Twist>("cmd_vel", 10);
+EOF
+  git add .gitignore && git commit -q -m "init"
+  run "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$output" = "no_findings" ]
+  rm -rf "$TMP"
+}
