@@ -826,7 +826,65 @@ Sources:
 - https://www.ros.org/reps/rep-2000.html
 
 ### Platform & deps
-(Populated in Task 27.)
+
+#### Distro support matrix
+
+| Distro | Release | EOL | LTS | Ubuntu (T1) | Python | C++ | Gazebo |
+|---|---|---|---|---|---|---|---|
+| Jazzy Jalisco | 2024-05-23 | May 2029 | Yes | 24.04 Noble | 3.12 | 17 | Harmonic |
+| Kilted Kaiju | 2025-05-23 | ~Nov 2026 | No | 24.04 Noble | 3.9+ | 17 | Ionic |
+| Lyrical Luth | 2026-05-22 | May 2031 | Yes | 26.04 Resolute | 3.12-3.14 | 20 | Jetty |
+
+#### [BUILD-BREAK] [Lyrical] C++20 minimum — see Top traps.
+
+#### [BUILD-BREAK] [Lyrical] Python 3.12-3.14 minimum
+
+```python
+# Lyrical: targets Python 3.12 through 3.14
+# Code that depends on 3.11-only behavior (or older) needs to be updated.
+```
+Why: Lyrical's Python tier dropped 3.11 and added 3.14. 3.12 is the floor.
+
+#### [BEHAVIOR] [Lyrical] Ubuntu 26.04 Resolute T1; 24.04 Noble drops to T3
+
+```bash
+# Lyrical install on the recommended platform:
+sudo apt-get install ros-lyrical-desktop  # on Ubuntu 26.04 Resolute (T1)
+# 24.04 still works but is T3 — fewer guarantees, less testing
+```
+Why: Don't recommend Ubuntu 22.04 for any current ROS 2 work. Don't tell Lyrical users 24.04 is the recommended platform — 26.04 is.
+
+#### [BEHAVIOR] [Kilted] Windows install path → Pixi/Conda
+
+```powershell
+# Kilted+: recommended Windows install via Pixi/Conda
+pixi init my_workspace
+pixi add ros-humble-desktop  # or ros-kilted-desktop / ros-lyrical-desktop
+```
+Why: Replaces the prior Chocolatey-style instructions. Don't suggest the Chocolatey-based path for Kilted+.
+
+#### [BEHAVIOR] Gazebo pairings shift per distro
+
+```bash
+# Jazzy ↔ Gazebo Harmonic
+# Kilted ↔ Gazebo Ionic
+# Lyrical ↔ Gazebo Jetty
+# Use the matching gz_*_vendor packages for the user's distro.
+```
+Why: Gazebo and ROS 2 release on parallel cadences; pinning to the wrong Gazebo for your distro produces ABI-mismatched simulation crashes.
+
+#### [BEHAVIOR] [Lyrical] RHEL 9 → 10 (T2); Debian Trixie / Yocto / macOS / 24.04 (T3)
+
+```bash
+# Lyrical on RHEL 10 (T2 — supported, less tested):
+dnf install ros-lyrical-desktop
+```
+Why: RHEL 9 is no longer the T2 target in Lyrical; RHEL 10 is. Update CI matrices and base images accordingly.
+
+Sources:
+- https://docs.ros.org/en/rolling/Releases.html
+- https://docs.ros.org/en/rolling/Releases/Release-Lyrical-Luth.html
+- https://www.ros.org/reps/rep-2000.html
 
 ## When to load `references/<package>.md`
 
