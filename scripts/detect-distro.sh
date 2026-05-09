@@ -47,5 +47,24 @@ if [ -d "$OPT_ROS" ]; then
   fi
 fi
 
-# Fallback (still placeholder)
+# Source 4: colcon.meta
+if [ -f colcon.meta ]; then
+  DISTRO_FROM_COLCON="$(grep -oE '"ros_distro"[[:space:]]*:[[:space:]]*"[a-z]+"' colcon.meta | head -1 | sed -E 's/.*"([a-z]+)"$/\1/')"
+  if [ -n "$DISTRO_FROM_COLCON" ]; then
+    emit "$DISTRO_FROM_COLCON" "colcon" "medium"
+  fi
+fi
+
+# Source 5: heuristic — repo name or README mentions a distro
+HEURISTIC_TARGETS=("README.md" "package.xml")
+for f in "${HEURISTIC_TARGETS[@]}"; do
+  [ -f "$f" ] || continue
+  for d in lyrical kilted jazzy iron humble rolling; do
+    if grep -qiE "ros[- ]?2?[[:space:]]+${d}( luth| kaiju| jalisco| irwini| hawksbill)?" "$f"; then
+      emit "$d" "heuristic" "low"
+    fi
+  done
+done
+
+# Final fallback
 emit "unknown" "none" "low"

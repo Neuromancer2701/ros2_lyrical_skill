@@ -74,3 +74,29 @@ EOF
   [[ "$output" == *"source=opt_ros"* ]]
   [[ "$output" == *"also_installed=jazzy,kilted"* ]]
 }
+
+@test "colcon.meta with distro key resolves" {
+  unset ROS_DISTRO
+  cat > colcon.meta <<'EOF'
+{ "names": { "default": { "ros_distro": "kilted" } } }
+EOF
+  ROS_LYRICAL_SKILL_OPT_ROS="$TMP/none" run "$SCRIPT"
+  [[ "$output" == *"distro=kilted"* ]]
+  [[ "$output" == *"source=colcon"* ]]
+  [[ "$output" == *"confidence=medium"* ]]
+}
+
+@test "heuristic: README mentioning Lyrical Luth" {
+  unset ROS_DISTRO
+  echo "This package is for ROS 2 Lyrical Luth." > README.md
+  ROS_LYRICAL_SKILL_OPT_ROS="$TMP/none" run "$SCRIPT"
+  [[ "$output" == *"distro=lyrical"* ]]
+  [[ "$output" == *"source=heuristic"* ]]
+  [[ "$output" == *"confidence=low"* ]]
+}
+
+@test "nothing found: unknown" {
+  unset ROS_DISTRO
+  ROS_LYRICAL_SKILL_OPT_ROS="$TMP/none" run "$SCRIPT"
+  [[ "$output" == "distro=unknown source=none confidence=low" ]]
+}
