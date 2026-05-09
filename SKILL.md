@@ -738,7 +738,45 @@ Sources:
 - https://github.com/ros2/launch
 
 ### ament_cmake / colcon
-(Populated in Task 25.)
+
+#### [DEPRECATION] [Kilted] `ament_target_dependencies` → `target_link_libraries` — see Top traps.
+
+#### [NEW] [Kilted] `rmw_test_fixture` / `rmw_test_fixture_implementation`
+
+```cmake
+# Kilted: RMW-isolated unit tests
+find_package(rmw_test_fixture REQUIRED)
+ament_add_gtest(my_test test/test_my_thing.cpp)
+target_link_libraries(my_test PUBLIC rmw_test_fixture::rmw_test_fixture)
+```
+Why: Lets a test exercise rclcpp without binding to a real DDS RMW. Faster startup, deterministic, no inter-test pub/sub leakage.
+
+#### [NEW] [Lyrical] Multiple `ament_python_install_package()` calls per package
+
+```cmake
+# PRE-LYRICAL — only one Python install package per CMake package
+ament_python_install_package(my_python_pkg)
+```
+```cmake
+# LYRICAL — multiple Python sub-packages from one CMake package
+ament_python_install_package(my_python_pkg.core)
+ament_python_install_package(my_python_pkg.utils)
+ament_python_install_package(my_python_pkg.tools)
+```
+Why: A C++ package that also ships Python helpers can split them into multiple sub-packages without creating a separate ROS package per sub-package.
+
+#### [NEW] [Lyrical] `ament_mypy --ament-strict`
+
+```cmake
+# Lyrical: stricter type checking for ROS-core Python packages
+ament_mypy(--ament-strict)
+```
+Why: Tightens type-checking rules for ROS-core packages; strict mode catches more issues at CI time.
+
+Sources:
+- https://docs.ros.org/en/rolling/Releases/Release-Lyrical-Luth.html
+- https://docs.ros.org/en/rolling/Releases/Release-Kilted-Kaiju.html
+- https://github.com/ament/ament_cmake
 
 ### RMW & QoS
 (Populated in Task 26.)
