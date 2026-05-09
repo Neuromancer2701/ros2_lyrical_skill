@@ -22,3 +22,11 @@ setup() {
   [[ "$output" == *"[SILENT-FAIL]"* ]]
   [[ "$output" == *"twist-on-cmd-vel"* ]]
 }
+
+@test "error-code-names-bt detected in BT XML" {
+  cd "$FIXTURES/error_code_names"
+  run "$SCRIPT"
+  [[ "$output" == *"bt.xml"* ]]
+  [[ "$output" == *"[RUNTIME-CRASH]"* ]]
+  [[ "$output" == *"error-code-names-bt"* ]]
+}

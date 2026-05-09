@@ -44,7 +44,23 @@ scan_twist_on_cmd_vel() {
   done <<< "$files"
 }
 
+scan_error_code_names_bt() {
+  local files
+  files="$(list_files | grep -E '\.(xml|yaml|yml)$' || true)"
+  [ -z "$files" ] && return 0
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    if grep -qE '\berror_code_names\b' "$f"; then
+      local line
+      line="$(grep -nE '\berror_code_names\b' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "RUNTIME-CRASH" "error-code-names-bt" \
+        "Nav 2 BT param renamed to error_code_name_prefixes in Kilted"
+    fi
+  done <<< "$files"
+}
+
 scan_twist_on_cmd_vel
+scan_error_code_names_bt
 
 if [ "$FOUND" -eq 0 ]; then
   echo "no_findings"
