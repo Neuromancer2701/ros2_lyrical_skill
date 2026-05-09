@@ -497,7 +497,96 @@ Sources:
 - https://docs.nav2.org/
 
 ### ros2_control
-(Populated in Task 21.)
+
+#### [BUILD-BREAK] [Kilted] Gripper controllers moved — see Top traps.
+
+#### [BUILD-BREAK] [Kilted] PID `antiwindup` / `i_clamp_*` → `AntiWindupStrategy` — see Top traps.
+
+#### [BUILD-BREAK] [Kilted] Removed `has_velocity_limits` / `has_acceleration_limits` / `has_jerk_limits`
+
+```yaml
+# WRONG — keys removed in Kilted
+joint_trajectory_controller:
+  ros__parameters:
+    has_velocity_limits: true
+    has_acceleration_limits: true
+    has_jerk_limits: false
+```
+```yaml
+# RIGHT — limits are configured directly under `constraints` per-joint
+joint_trajectory_controller:
+  ros__parameters:
+    constraints:
+      stopped_velocity_tolerance: 0.05
+      joint_a:
+        velocity: 1.0          # max velocity if specified
+        acceleration: 5.0      # max acceleration if specified
+```
+Why: Limits are now declared by presence of the per-joint constraint values; the boolean toggles were redundant.
+
+#### [BEHAVIOR] [Kilted] `controller_manager` `switch_controller` defaults to strict — see Top traps.
+
+#### [BEHAVIOR] [Kilted] `get_ordered_interfaces` strict on size mismatch — see Top traps.
+
+#### [BEHAVIOR] [Lyrical] Controller chain fully deactivates on update failure
+
+```cpp
+// PRE-LYRICAL — partial chain state on failure
+// Controller A succeeded, B failed — chain left in mixed state.
+```
+```cpp
+// LYRICAL — chain enforces full deactivation on any update failure
+// Controller B failure → A is also deactivated as part of chain rollback.
+```
+Why: Avoids subtle bugs where a partial-success chain leaves a robot in an undefined hardware state.
+
+#### [DEPRECATION] [Kilted] `controller_interface::init()` no-arg overload — see Top traps.
+
+#### [NEW] [Lyrical] `MagneticFieldSensor` semantic component
+
+```cpp
+// Lyrical: declare a magnetic field sensor as a semantic component
+auto mag_sensor = std::make_unique<semantic_components::MagneticFieldSensor>(
+  "imu_mag",
+  /* frame_id = */ "imu_link"
+);
+```
+Why: Standard interface for magnetometer hardware; previously had to be hand-rolled.
+
+#### [NEW] [Lyrical] `INDIVIDUAL_BEST_EFFORT` and `REGEX` interface configuration
+
+```yaml
+# Match individual interfaces with regex patterns:
+my_controller:
+  ros__parameters:
+    command_interfaces: ["joint_.*/velocity"]   # REGEX match
+    state_interfaces: ["joint_.*/position"]
+    interface_match: REGEX                       # or INDIVIDUAL_BEST_EFFORT
+```
+Why: Reduces boilerplate when controllers manage many similar interfaces.
+
+#### [NEW] [Lyrical] Chainable hooks `on_export_state_interfaces_list` / `on_export_reference_interfaces_list`
+
+```cpp
+// Override the new hooks for chainable controllers (Lyrical+):
+std::vector<hardware_interface::StateInterface> on_export_state_interfaces_list() override;
+std::vector<hardware_interface::CommandInterface> on_export_reference_interfaces_list() override;
+```
+Why: Replaces previous hand-tracked exposed-interfaces vectors.
+
+#### [NEW] [Lyrical] Expanded HW data types
+
+```cpp
+// Lyrical: hardware interfaces accept narrower numeric types
+hardware_interface::CommandInterface ci{"j1", "position", float32_storage};   // float32
+hardware_interface::CommandInterface ci{"j1", "torque", uint16_storage};      // (u)int8/16/32
+```
+Why: Matches the smaller native types of embedded controllers; reduces conversion overhead.
+
+Sources:
+- https://control.ros.org/rolling/doc/ros2_control/doc/release_notes.html
+- https://control.ros.org/rolling/doc/migration/Kilted.html
+- https://control.ros.org/rolling/doc/migration/Lyrical.html
 
 ### rosbag2
 (Populated in Task 22.)
