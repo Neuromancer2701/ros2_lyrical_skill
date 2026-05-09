@@ -80,9 +80,30 @@ scan_gripper_controllers() {
   done <<< "$files"
 }
 
+scan_nav2_lifecycle() {
+  local files
+  files="$(list_files | grep -E '\.(cpp|hpp|cc|h)$' || true)"
+  [ -z "$files" ] && return 0
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    if grep -qE '\bnav2_util::LifecycleNode\b' "$f"; then
+      local line; line="$(grep -nE '\bnav2_util::LifecycleNode\b' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "BUILD-BREAK" "nav2-util-lifecycle" \
+        "Nav 2 plugins must derive from nav2::LifecycleNode (Lyrical+)"
+    fi
+    # Only flag rclcpp_lifecycle::LifecycleNode in files under a nav2_* package.
+    if [[ "$f" == *nav2_* ]] && grep -qE '\brclcpp_lifecycle::LifecycleNode\b' "$f"; then
+      local line; line="$(grep -nE '\brclcpp_lifecycle::LifecycleNode\b' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "BUILD-BREAK" "nav2-rclcpp-lifecycle" \
+        "Nav 2 plugins must derive from nav2::LifecycleNode + nav2:: factory wrappers (Lyrical+)"
+    fi
+  done <<< "$files"
+}
+
 scan_twist_on_cmd_vel
 scan_error_code_names_bt
 scan_gripper_controllers
+scan_nav2_lifecycle
 
 if [ "$FOUND" -eq 0 ]; then
   echo "no_findings"

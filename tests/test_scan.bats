@@ -43,3 +43,16 @@ setup() {
   run "$SCRIPT"
   [[ "$output" == *"gripper-position"* ]]
 }
+
+@test "nav2-util-lifecycle detected" {
+  cd "$FIXTURES/nav2_lifecycle_old"
+  run "$SCRIPT"
+  [[ "$output" == *"nav2-util-lifecycle"* ]]
+  [[ "$output" == *"[BUILD-BREAK]"* ]]
+}
+
+@test "nav2-rclcpp-lifecycle detected only inside nav2_* paths" {
+  cd "$FIXTURES/nav2_lifecycle_old"
+  run "$SCRIPT"
+  [[ "$output" == *"nav2-rclcpp-lifecycle"* ]]
+}
