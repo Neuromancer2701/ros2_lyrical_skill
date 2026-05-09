@@ -25,25 +25,71 @@ This skill makes the agent self-correct before output.
 
 ## Install
 
+The skill works the same on both platforms; only the install directory differs. Pick **one** of the two patterns below per platform.
+
 ### Claude Code
 
+The plugin manifest lives at `.claude-plugin/plugin.json`; the skill is auto-discovered from `skills/ros2-lyrical-skill/SKILL.md`.
+
+**Option A — clone directly into the plugins dir (simplest):**
+
 ```bash
-# Symlink the repo into Claude Code's plugin directory
 mkdir -p ~/.claude/plugins
-ln -s "$(pwd)" ~/.claude/plugins/ros2-lyrical-skill
+git clone https://github.com/Neuromancer2701/ros2_lyrical_skill.git \
+  ~/.claude/plugins/ros2-lyrical-skill
 ```
 
-Restart Claude Code. The skill is auto-discovered from `skills/ros2-lyrical-skill/SKILL.md` (which symlinks to the canonical `SKILL.md` at the repo root). Verify activation by asking a ROS 2 question — the agent should reference Lyrical / Kilted / Jazzy patterns from the skill body.
+**Option B — clone elsewhere, then symlink:**
+
+```bash
+# 1. Clone wherever you keep your code
+git clone https://github.com/Neuromancer2701/ros2_lyrical_skill.git ~/code/ros2_lyrical_skill
+
+# 2. Symlink into Claude Code's plugins dir
+mkdir -p ~/.claude/plugins
+ln -s ~/code/ros2_lyrical_skill ~/.claude/plugins/ros2-lyrical-skill
+```
+
+Then restart Claude Code. Verify activation by asking a ROS 2 question — the agent should reference Lyrical / Kilted / Jazzy patterns from the skill body. To update later: `cd ~/.claude/plugins/ros2-lyrical-skill && git pull` (or `cd` into your symlink target).
 
 ### Gemini CLI
 
+The extension manifest is `gemini-extension.json` at the repo root; it declares `GEMINI.md` as the context file, which loads `SKILL.md` content.
+
+**Option A — clone directly into the extensions dir:**
+
 ```bash
-# Symlink the repo into Gemini CLI's extensions directory
 mkdir -p ~/.gemini/extensions
-ln -s "$(pwd)" ~/.gemini/extensions/ros2-lyrical-skill
+git clone https://github.com/Neuromancer2701/ros2_lyrical_skill.git \
+  ~/.gemini/extensions/ros2-lyrical-skill
 ```
 
-Restart Gemini CLI. The extension manifest (`gemini-extension.json`) declares `GEMINI.md` as the context file, which imports `SKILL.md` content. Verify by asking: *"Are you using ros2-lyrical-skill?"* — the agent should confirm activation in any ROS 2 context.
+**Option B — clone elsewhere, then symlink:**
+
+```bash
+git clone https://github.com/Neuromancer2701/ros2_lyrical_skill.git ~/code/ros2_lyrical_skill
+mkdir -p ~/.gemini/extensions
+ln -s ~/code/ros2_lyrical_skill ~/.gemini/extensions/ros2-lyrical-skill
+```
+
+Then restart Gemini CLI. Verify by asking *"Are you using ros2-lyrical-skill?"* in any ROS 2 context — the agent should confirm.
+
+### Updating
+
+```bash
+cd ~/.claude/plugins/ros2-lyrical-skill   # or your symlink target
+git pull
+# Restart your agent.
+```
+
+### Uninstalling
+
+```bash
+rm -rf ~/.claude/plugins/ros2-lyrical-skill
+rm -rf ~/.gemini/extensions/ros2-lyrical-skill
+```
+
+(Removes the symlink or the cloned directory; harmless either way.)
 
 ## Usage
 
