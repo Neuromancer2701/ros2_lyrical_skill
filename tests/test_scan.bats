@@ -95,3 +95,10 @@ setup() {
   run "$SCRIPT"
   [[ "$output" == *"subscriber-non-const"* ]]
 }
+
+@test "cpp-pre20-on-lyrical detected when package.xml targets lyrical" {
+  cd "$FIXTURES/cpp_pre20"
+  run "$SCRIPT"
+  [[ "$output" == *"cpp-pre20-on-lyrical"* ]]
+  [[ "$output" == *"[BUILD-BREAK]"* ]]
+}

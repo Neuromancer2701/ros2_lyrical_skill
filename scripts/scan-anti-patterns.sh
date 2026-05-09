@@ -161,6 +161,24 @@ scan_rclcpp_legacy() {
   done <<< "$files"
 }
 
+scan_cpp_pre20_on_lyrical() {
+  local files
+  files="$(list_files | grep -E 'CMakeLists\.txt$' || true)"
+  [ -z "$files" ] && return 0
+  # Only fire when a package.xml in the same dir targets lyrical.
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    local dir; dir="$(dirname "$f")"
+    [ -f "$dir/package.xml" ] || continue
+    grep -qE 'ros_distro="lyrical"' "$dir/package.xml" || continue
+    if grep -qE 'CMAKE_CXX_STANDARD\s+(14|17)\b' "$f"; then
+      local line; line="$(grep -nE 'CMAKE_CXX_STANDARD\s+(14|17)\b' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "BUILD-BREAK" "cpp-pre20-on-lyrical" \
+        "Lyrical requires C++20 minimum"
+    fi
+  done <<< "$files"
+}
+
 scan_twist_on_cmd_vel
 scan_error_code_names_bt
 scan_gripper_controllers
@@ -168,6 +186,7 @@ scan_nav2_lifecycle
 scan_pid_antiwindup_old
 scan_cmake_legacy
 scan_rclcpp_legacy
+scan_cpp_pre20_on_lyrical
 
 if [ "$FOUND" -eq 0 ]; then
   echo "no_findings"
