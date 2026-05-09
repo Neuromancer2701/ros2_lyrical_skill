@@ -56,3 +56,10 @@ setup() {
   run "$SCRIPT"
   [[ "$output" == *"nav2-rclcpp-lifecycle"* ]]
 }
+
+@test "pid-antiwindup-old detected" {
+  cd "$FIXTURES/pid_antiwindup"
+  run "$SCRIPT"
+  [[ "$output" == *"pid-antiwindup-old"* ]]
+  [[ "$output" == *"[BUILD-BREAK]"* ]]
+}

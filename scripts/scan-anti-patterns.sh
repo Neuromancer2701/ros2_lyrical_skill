@@ -100,10 +100,25 @@ scan_nav2_lifecycle() {
   done <<< "$files"
 }
 
+scan_pid_antiwindup_old() {
+  local files
+  files="$(list_files | grep -E '\.(yaml|yml)$' || true)"
+  [ -z "$files" ] && return 0
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    if grep -qE '^\s*(antiwindup|i_clamp_max|i_clamp_min)\s*:' "$f"; then
+      local line; line="$(grep -nE '^\s*(antiwindup|i_clamp_max|i_clamp_min)\s*:' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "BUILD-BREAK" "pid-antiwindup-old" \
+        "control_toolbox PID uses AntiWindupStrategy enum since Kilted"
+    fi
+  done <<< "$files"
+}
+
 scan_twist_on_cmd_vel
 scan_error_code_names_bt
 scan_gripper_controllers
 scan_nav2_lifecycle
+scan_pid_antiwindup_old
 
 if [ "$FOUND" -eq 0 ]; then
   echo "no_findings"
