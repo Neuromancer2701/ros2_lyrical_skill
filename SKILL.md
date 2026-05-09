@@ -589,7 +589,86 @@ Sources:
 - https://control.ros.org/rolling/doc/migration/Lyrical.html
 
 ### rosbag2
-(Populated in Task 22.)
+
+#### [NEW] [Kilted] Action recording and playback
+
+```bash
+# Record actions alongside topics:
+ros2 bag record /cmd_vel /odom --include-actions /navigate_to_pose
+# Play them back:
+ros2 bag play my_bag
+```
+Why: rosbag2 can now record action goals/feedback/results, not just topic messages. Useful for replaying full Nav 2 sessions.
+
+#### [NEW] [Kilted] Multi-bag input, message-order flag, info enhancements
+
+```bash
+# Multi-bag concatenated playback:
+ros2 bag play -i bag_a -i bag_b -i bag_c
+# Receive-time vs send-time playback:
+ros2 bag play my_bag --message-order received    # default
+ros2 bag play my_bag --message-order sent
+# Info with sort and size contribution:
+ros2 bag info my_bag --sort message_count
+ros2 bag info my_bag --size-contribution
+ros2 bag play my_bag --log-level debug           # control verbosity
+```
+Why: Several CLI flags landed in Kilted; pre-Kilted agents won't know they exist.
+
+#### [NEW] [Lyrical] `--repeat-transient-local` / `--repeat-all-transient-local`
+
+```bash
+# Pre-Lyrical workaround — manually republish latched topics after playback ended.
+# Lyrical: re-emit transient-local messages on each subscriber match:
+ros2 bag play my_bag --repeat-transient-local      # only matching transient_local topics
+ros2 bag play my_bag --repeat-all-transient-local  # all topics, treat as transient_local
+```
+Why: Subscribers that match late no longer miss latched/transient_local data.
+
+#### [NEW] [Lyrical] Recorder service APIs
+
+```bash
+# Drive the recorder programmatically over services:
+ros2 service call /rosbag2_recorder/start_record rosbag2_interfaces/StartRecord '{}'
+ros2 service call /rosbag2_recorder/stop_record rosbag2_interfaces/StopRecord '{}'
+ros2 service call /rosbag2_recorder/start_discovery rosbag2_interfaces/StartDiscovery '{}'
+ros2 service call /rosbag2_recorder/stop_discovery rosbag2_interfaces/StopDiscovery '{}'
+ros2 service call /rosbag2_recorder/is_discovery_running rosbag2_interfaces/IsDiscoveryRunning '{}'
+```
+Why: Lyrical exposes `startRecord`, `stopRecord`, `startDiscovery`, `stopDiscovery`, `isDiscoveryRunning` as services so external orchestration can drive a long-running recorder.
+
+#### [NEW] [Lyrical] Scheduled record/play, circular logging, snapshot bound
+
+```bash
+# Schedule by node start, publish time, or receive time:
+ros2 bag record /odom --start-after node_starts:my_node
+ros2 bag record /odom --start-after publish_time:1734567890.0
+# Circular logging (keep only N most recent split files):
+ros2 bag record /odom --max-bag-files 10
+# Bound snapshot cache:
+ros2 bag record /odom --snapshot-mode --max-cache-duration 30s
+```
+Why: Long-running recorders can now be cron-driven and bound in size.
+
+#### [NEW] [Lyrical] Stats topic + `rosbag2_py` API expansion
+
+```python
+# Lyrical: drive playback from Python with full state control
+from rosbag2_py import Player
+player = Player()
+player.pause()
+player.resume()
+player.seek(time_point=0.5)        # seek by relative seconds or stamp
+player.play_next()                 # step one message
+player.spin()
+player.wait()
+```
+Why: `rosbag2_py` exposes pause/resume/stop/seek/play-next/spin/wait, plus `events/rosbag2_messages_lost` topic and `--stats_max_publishing_rate` for rate-limited stats. Replaces hand-rolled wrappers.
+
+Sources:
+- https://docs.ros.org/en/rolling/Releases/Release-Lyrical-Luth.html
+- https://docs.ros.org/en/rolling/Releases/Release-Kilted-Kaiju.html
+- https://github.com/ros2/rosbag2
 
 ### ros2cli
 (Populated in Task 23.)
