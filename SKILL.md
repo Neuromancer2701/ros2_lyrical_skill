@@ -779,7 +779,51 @@ Sources:
 - https://github.com/ament/ament_cmake
 
 ### RMW & QoS
-(Populated in Task 26.)
+
+#### [SILENT-FAIL] [Kilted] `fastrtps` package renamed to `fastdds` — see Top traps.
+
+#### [BEHAVIOR] [Kilted] Default RMW unchanged; Zenoh now Tier 1 (still opt-in)
+
+```bash
+# Default (unchanged through Lyrical):
+RMW_IMPLEMENTATION=rmw_fastrtps_cpp ros2 launch my_pkg my.launch.py
+
+# Zenoh (Tier 1 since Kilted; opt-in only):
+RMW_IMPLEMENTATION=rmw_zenoh_cpp ros2 launch my_pkg my.launch.py
+```
+Why: Don't tell users Zenoh is the new default — Fast-DDS is still the default. Zenoh is a fully-supported choice users can opt into.
+
+#### [BEHAVIOR] [Kilted] RTI Connext bumped to 7.3.0.0
+
+```bash
+# Connext profile env vars are unchanged in shape:
+NDDS_QOS_PROFILES=path/to/profile.xml RMW_IMPLEMENTATION=rmw_connextdds ros2 ...
+```
+Why: Version bump only; XML profile schema is largely backward-compatible. Verify against RTI 7.3 docs if migrating profiles.
+
+#### [DEPRECATION] [Kilted] `rmw_connextddsmicro` removal track
+
+```bash
+# WRONG for new code — no more updates
+RMW_IMPLEMENTATION=rmw_connextddsmicro ros2 ...
+```
+Why: rmw_connextddsmicro stopped receiving updates in Kilted; scheduled for removal. Use rmw_connextdds for Connext, or pick another T1 RMW.
+
+#### [NEW] [Kilted] DDS keyed/instanced topic support
+
+```cpp
+// Kilted: declare a keyed topic via XML profile or via the keyed-topics API
+// (single resource multiplexed across instances)
+```
+Why: Useful when interfacing with DDS systems that use keyed topics. Pre-Kilted, keys had to be encoded in topic names.
+
+#### [NEW] [Lyrical] `nav2::qos::*` — see Nav 2 section.
+
+Sources:
+- https://docs.ros.org/en/rolling/Releases/Release-Lyrical-Luth.html
+- https://docs.ros.org/en/rolling/Releases/Release-Kilted-Kaiju.html
+- https://www.openrobotics.org/blog/2025/5/23/ros-2-kilted-kaiju-released
+- https://www.ros.org/reps/rep-2000.html
 
 ### Platform & deps
 (Populated in Task 27.)
