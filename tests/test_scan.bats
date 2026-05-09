@@ -77,3 +77,21 @@ setup() {
   [[ "$output" == *"find-package-fastrtps"* ]]
   [[ "$output" == *"[SILENT-FAIL]"* ]]
 }
+
+@test "events-executor-old detected" {
+  cd "$FIXTURES/rclcpp_legacy"
+  run "$SCRIPT"
+  [[ "$output" == *"events-executor-old"* ]]
+}
+
+@test "rclcpp-qos-event-header detected" {
+  cd "$FIXTURES/rclcpp_legacy"
+  run "$SCRIPT"
+  [[ "$output" == *"rclcpp-qos-event-header"* ]]
+}
+
+@test "subscriber-non-const detected" {
+  cd "$FIXTURES/rclcpp_legacy"
+  run "$SCRIPT"
+  [[ "$output" == *"subscriber-non-const"* ]]
+}

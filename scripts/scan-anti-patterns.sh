@@ -133,12 +133,41 @@ scan_cmake_legacy() {
   done <<< "$files"
 }
 
+scan_rclcpp_legacy() {
+  local files
+  files="$(list_files | grep -E '\.(cpp|hpp|cc|h)$' || true)"
+  [ -z "$files" ] && return 0
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    # EventsExecutor (without EventsCBGExecutor)
+    if grep -qE '\bEventsExecutor\b' "$f" && ! grep -qE '\bEventsCBGExecutor\b' "$f"; then
+      local line; line="$(grep -nE '\bEventsExecutor\b' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "DEPRECATION" "events-executor-old" \
+        "use EventsCBGExecutor (Lyrical+); EventsExecutor is deprecated"
+    fi
+    # rclcpp/qos_event.hpp removed in Jazzy
+    if grep -qE '#include\s+"rclcpp/qos_event\.hpp"' "$f"; then
+      local line; line="$(grep -nE '#include\s+"rclcpp/qos_event\.hpp"' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "BUILD-BREAK" "rclcpp-qos-event-header" \
+        "use rclcpp/event_handler.hpp since Jazzy"
+    fi
+    # Non-const subscriber callback signature: void <name>(std::shared_ptr<T>)
+    if grep -qE 'void\s+\w+\s*\(\s*std::shared_ptr\s*<\s*[^>]+\s*>\s*[a-zA-Z_]' "$f" \
+       && ! grep -qE 'std::shared_ptr\s*<\s*const' "$f"; then
+      local line; line="$(grep -nE 'void\s+\w+\s*\(\s*std::shared_ptr\s*<' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "BUILD-BREAK" "subscriber-non-const" \
+        "subscriber callbacks must accept std::shared_ptr<const T> since Jazzy"
+    fi
+  done <<< "$files"
+}
+
 scan_twist_on_cmd_vel
 scan_error_code_names_bt
 scan_gripper_controllers
 scan_nav2_lifecycle
 scan_pid_antiwindup_old
 scan_cmake_legacy
+scan_rclcpp_legacy
 
 if [ "$FOUND" -eq 0 ]; then
   echo "no_findings"
