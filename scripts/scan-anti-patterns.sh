@@ -114,11 +114,31 @@ scan_pid_antiwindup_old() {
   done <<< "$files"
 }
 
+scan_cmake_legacy() {
+  local files
+  files="$(list_files | grep -E 'CMakeLists\.txt$' || true)"
+  [ -z "$files" ] && return 0
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    if grep -qE '\bament_target_dependencies\s*\(' "$f"; then
+      local line; line="$(grep -nE '\bament_target_dependencies\s*\(' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "DEPRECATION" "ament-target-deps" \
+        "use target_link_libraries(target PUBLIC rclcpp::rclcpp ...) since Kilted"
+    fi
+    if grep -qE '\bfind_package\s*\(\s*fastrtps\b' "$f"; then
+      local line; line="$(grep -nE '\bfind_package\s*\(\s*fastrtps\b' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "SILENT-FAIL" "find-package-fastrtps" \
+        "package renamed to fastdds in Kilted (RMW name unchanged)"
+    fi
+  done <<< "$files"
+}
+
 scan_twist_on_cmd_vel
 scan_error_code_names_bt
 scan_gripper_controllers
 scan_nav2_lifecycle
 scan_pid_antiwindup_old
+scan_cmake_legacy
 
 if [ "$FOUND" -eq 0 ]; then
   echo "no_findings"

@@ -63,3 +63,17 @@ setup() {
   [[ "$output" == *"pid-antiwindup-old"* ]]
   [[ "$output" == *"[BUILD-BREAK]"* ]]
 }
+
+@test "ament-target-deps detected" {
+  cd "$FIXTURES/cmake_legacy"
+  run "$SCRIPT"
+  [[ "$output" == *"ament-target-deps"* ]]
+  [[ "$output" == *"[DEPRECATION]"* ]]
+}
+
+@test "find-package-fastrtps detected" {
+  cd "$FIXTURES/cmake_legacy"
+  run "$SCRIPT"
+  [[ "$output" == *"find-package-fastrtps"* ]]
+  [[ "$output" == *"[SILENT-FAIL]"* ]]
+}
