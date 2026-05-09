@@ -711,7 +711,31 @@ Sources:
 - https://github.com/ros2/ros2cli
 
 ### launch
-(Populated in Task 24.)
+
+#### [NEW] [Kilted] `PathJoinSubstitution` accepts mixed components
+
+```python
+# PRE-KILTED — substitutions had to all be strings or all be substitutions
+config = PathJoinSubstitution([
+    LaunchConfiguration('pkg_share'),
+    'config',
+    'my_config.yaml',
+])
+```
+```python
+# KILTED — accepts mixed string + substitution components freely
+config = PathJoinSubstitution([
+    FindPackageShare('my_pkg'),
+    LaunchConfiguration('subdir'),
+    'config',
+    LaunchConfiguration('config_file'),
+])
+```
+Why: Mixed component types are now first-class; common sub-path construction patterns no longer require manual splitting.
+
+Sources:
+- https://docs.ros.org/en/rolling/Releases/Release-Kilted-Kaiju.html
+- https://github.com/ros2/launch
 
 ### ament_cmake / colcon
 (Populated in Task 25.)
