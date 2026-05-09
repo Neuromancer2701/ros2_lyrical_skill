@@ -671,7 +671,44 @@ Sources:
 - https://github.com/ros2/rosbag2
 
 ### ros2cli
-(Populated in Task 23.)
+
+#### [NEW] [Kilted] `ros2 action echo <action_name>`
+
+```bash
+# Pre-Kilted: write a custom action introspection node.
+# Kilted: built-in CLI command.
+ros2 action echo /navigate_to_pose
+```
+Why: Don't suggest writing a custom node for action introspection — use the CLI.
+
+#### [NEW] [Kilted] Expanded `ros2 bag` flags — see rosbag2 section.
+
+#### [NEW] [Kilted] Controller-spawner enhancements
+
+```bash
+# Per-controller scoping — multiple controllers in one spawner invocation
+ros2 run controller_manager spawner \
+  --controller jtc --param-file jtc.yaml \
+  --controller jsc --param-file jsc.yaml
+
+# Cleanup before unload:
+ros2 service call /controller_manager/cleanup_controller \
+  controller_manager_msgs/CleanupController '{name: my_ctrl}'
+```
+Why: Multiple controllers per spawner with per-controller param files; explicit cleanup service for resource-holding controllers.
+
+#### [NEW] [Kilted] `RCUTILS_COLORIZED_OUTPUT` honored
+
+```bash
+# Force colorized log output (or disable for log files):
+RCUTILS_COLORIZED_OUTPUT=1 ros2 launch my_pkg my.launch.py
+RCUTILS_COLORIZED_OUTPUT=0 ros2 launch my_pkg my.launch.py 2>&1 | tee my.log
+```
+Why: `bcolors` (controller_manager log colorization) now respects this env var; integrates with the rest of the ROS log system.
+
+Sources:
+- https://docs.ros.org/en/rolling/Releases/Release-Kilted-Kaiju.html
+- https://github.com/ros2/ros2cli
 
 ### launch
 (Populated in Task 24.)
