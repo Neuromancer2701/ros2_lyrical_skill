@@ -252,7 +252,93 @@ Why: `rosidl_python` deprecated assigning a Python `set` to a sequence/array fie
 ## Per-package reference
 
 ### rclcpp
-(Populated in Task 18.)
+
+#### [BUILD-BREAK] [Jazzy+] `rclcpp/qos_event.hpp` removed
+
+```cpp
+// WRONG — header was removed in Jazzy
+#include "rclcpp/qos_event.hpp"
+```
+```cpp
+// RIGHT
+#include "rclcpp/event_handler.hpp"
+```
+Why: Header rename in Jazzy. Pre-Jazzy agents still emit the old include path.
+
+#### [BUILD-BREAK] [Kilted+Lyrical] Subscriber callback const-correctness — see Top traps.
+
+#### [DEPRECATION] [Lyrical] `EventsExecutor` → `EventsCBGExecutor` — see Top traps.
+
+#### [BEHAVIOR] [Lyrical] `image_transport` and `point_cloud_transport` are lifecycle-aware
+
+```cpp
+// PRE-LYRICAL workaround — wrap a non-lifecycle Node and forward state
+class MyNode : public rclcpp_lifecycle::LifecycleNode { /* manual transport plumbing */ };
+```
+```cpp
+// LYRICAL — direct usage
+class MyNode : public rclcpp_lifecycle::LifecycleNode {
+public:
+  void on_configure() {
+    pub_ = image_transport::create_publisher(this, "image");  // works on LifecycleNode
+  }
+};
+```
+Why: Both transport packages now accept lifecycle nodes directly; old wrapper hacks are obsolete.
+
+#### [NEW] [Lyrical] Unified `component_container` binary
+
+```bash
+# Pre-Lyrical — separate binaries per executor type
+ros2 run rclcpp_components component_container_isolated
+ros2 run rclcpp_components component_container_mt
+```
+```bash
+# Lyrical — single entrypoint, executor selected by argument
+ros2 run rclcpp_components component_container --executor mt
+ros2 run rclcpp_components component_container --executor isolated
+```
+Why: Component containers consolidated into one binary in Lyrical.
+
+#### [NEW] [Lyrical] `SubscriptionBase::disable_callbacks()` / `enable_callbacks()`
+
+```cpp
+// PRE-LYRICAL hack — reset and recreate to silence a sub
+sub_.reset();
+// later:
+sub_ = create_subscription<...>(...);
+```
+```cpp
+// LYRICAL
+sub_->disable_callbacks();
+// later:
+sub_->enable_callbacks();
+```
+Why: First-class API for pausing subscriber callbacks without recreation.
+
+#### [NEW] [Lyrical] Plugin classes accept constructor arguments
+
+```cpp
+// PRE-LYRICAL two-phase init pattern
+class MyPlugin : public BasePlugin {
+public:
+  MyPlugin() = default;  // required default ctor
+  void initialize(const Params & p) override { params_ = p; }
+};
+```
+```cpp
+// LYRICAL — real constructor
+class MyPlugin : public BasePlugin {
+public:
+  explicit MyPlugin(const Params & p) : params_(p) {}
+};
+```
+Why: `class_loader` and `pluginlib` now support constructor arguments; default-constructible-only requirement is gone.
+
+Sources:
+- https://docs.ros.org/en/rolling/Releases/Release-Lyrical-Luth.html
+- https://docs.ros.org/en/rolling/Releases/Release-Kilted-Kaiju.html
+- https://docs.ros.org/en/rolling/Releases/Release-Jazzy-Jalisco.html
 
 ### rclpy
 (Populated in Task 19.)
