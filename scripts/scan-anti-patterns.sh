@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# scan-anti-patterns.sh — grep CWD for known stale ROS 2 idioms.
+# Always exits 0. Prints findings one per line, or "no_findings".
+
+set -u
+
+FOUND=0
+SECTION_REF="SKILL.md#top-traps"
+
+# Build the file list (respect .gitignore inside git repos; include untracked-but-not-ignored)
+list_files() {
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git ls-files --others --cached --exclude-standard
+  else
+    find . -type d \( -name build -o -name install -o -name log -o -name .git \) -prune -o -type f -print | sed 's|^\./||'
+  fi
+}
+
+emit() {
+  local file="$1"
+  local line="$2"
+  local severity="$3"
+  local id="$4"
+  local desc="$5"
+  echo "${file}:${line} [${severity}] ${id} — ${desc} (see: ${SECTION_REF})"
+  FOUND=1
+}
+
+# Pattern: twist-on-cmd-vel
+# Match a Twist publication or subscription whose topic name is "cmd_vel".
+scan_twist_on_cmd_vel() {
+  local files
+  files="$(list_files | grep -E '\.(cpp|hpp|cc|h|py|launch\.py)$' || true)"
+  [ -z "$files" ] && return 0
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    # Find Twist references in the same file as a "cmd_vel" topic literal.
+    if grep -qE 'geometry_msgs[/:]:?[mM]sg[/:]:?Twist\b' "$f" && grep -qE '"cmd_vel"' "$f"; then
+      local line
+      line="$(grep -nE 'geometry_msgs[/:]:?[mM]sg[/:]:?Twist\b' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "SILENT-FAIL" "twist-on-cmd-vel" \
+        "plain Twist on cmd_vel; Nav 2 default is TwistStamped since Kilted"
+    fi
+  done <<< "$files"
+}
+
+scan_twist_on_cmd_vel
+
+if [ "$FOUND" -eq 0 ]; then
+  echo "no_findings"
+fi
+exit 0
