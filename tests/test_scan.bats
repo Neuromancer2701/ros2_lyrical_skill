@@ -30,3 +30,16 @@ setup() {
   [[ "$output" == *"[RUNTIME-CRASH]"* ]]
   [[ "$output" == *"error-code-names-bt"* ]]
 }
+
+@test "gripper-effort detected" {
+  cd "$FIXTURES/gripper_controllers"
+  run "$SCRIPT"
+  [[ "$output" == *"gripper-effort"* ]]
+  [[ "$output" == *"[BUILD-BREAK]"* ]]
+}
+
+@test "gripper-position detected" {
+  cd "$FIXTURES/gripper_controllers"
+  run "$SCRIPT"
+  [[ "$output" == *"gripper-position"* ]]
+}

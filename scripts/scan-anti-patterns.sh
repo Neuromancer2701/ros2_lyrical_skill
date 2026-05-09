@@ -59,8 +59,30 @@ scan_error_code_names_bt() {
   done <<< "$files"
 }
 
+scan_gripper_controllers() {
+  local files
+  files="$(list_files | grep -E '\.(yaml|yml|xml)$' || true)"
+  [ -z "$files" ] && return 0
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    if grep -qE 'effort_controllers/GripperActionController' "$f"; then
+      local line
+      line="$(grep -nE 'effort_controllers/GripperActionController' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "BUILD-BREAK" "gripper-effort" \
+        "use parallel_gripper_action_controller/GripperActionController (Kilted+)"
+    fi
+    if grep -qE 'position_controllers/GripperActionController' "$f"; then
+      local line
+      line="$(grep -nE 'position_controllers/GripperActionController' "$f" | head -1 | cut -d: -f1)"
+      emit "$f" "$line" "BUILD-BREAK" "gripper-position" \
+        "use parallel_gripper_action_controller/GripperActionController (Kilted+)"
+    fi
+  done <<< "$files"
+}
+
 scan_twist_on_cmd_vel
 scan_error_code_names_bt
+scan_gripper_controllers
 
 if [ "$FOUND" -eq 0 ]; then
   echo "no_findings"
