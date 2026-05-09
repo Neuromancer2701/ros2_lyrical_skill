@@ -52,3 +52,25 @@ EOF
   [[ "$output" == *"distro=lyrical"* ]]
   [[ "$output" == *"source=env"* ]]
 }
+
+@test "opt-ros single distro resolves to medium confidence" {
+  unset ROS_DISTRO
+  FAKE_OPT="$TMP/opt/ros"
+  mkdir -p "$FAKE_OPT/kilted"
+  touch "$FAKE_OPT/kilted/setup.bash"
+  ROS_LYRICAL_SKILL_OPT_ROS="$FAKE_OPT" run "$SCRIPT"
+  [[ "$output" == *"distro=kilted"* ]]
+  [[ "$output" == *"source=opt_ros"* ]]
+  [[ "$output" == *"confidence=medium"* ]]
+}
+
+@test "opt-ros multiple distros: most-recent primary, others in also_installed" {
+  unset ROS_DISTRO
+  FAKE_OPT="$TMP/opt/ros"
+  mkdir -p "$FAKE_OPT/jazzy" "$FAKE_OPT/kilted" "$FAKE_OPT/lyrical"
+  touch "$FAKE_OPT/jazzy/setup.bash" "$FAKE_OPT/kilted/setup.bash" "$FAKE_OPT/lyrical/setup.bash"
+  ROS_LYRICAL_SKILL_OPT_ROS="$FAKE_OPT" run "$SCRIPT"
+  [[ "$output" == *"distro=lyrical"* ]]
+  [[ "$output" == *"source=opt_ros"* ]]
+  [[ "$output" == *"also_installed=jazzy,kilted"* ]]
+}

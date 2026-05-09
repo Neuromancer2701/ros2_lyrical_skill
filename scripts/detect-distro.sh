@@ -31,5 +31,21 @@ if [ -n "$PACKAGE_XML" ]; then
   fi
 fi
 
+# Source 3: /opt/ros/<distro>/setup.bash (test override via ROS_LYRICAL_SKILL_OPT_ROS)
+OPT_ROS="${ROS_LYRICAL_SKILL_OPT_ROS:-/opt/ros}"
+if [ -d "$OPT_ROS" ]; then
+  INSTALLED="$(find "$OPT_ROS" -mindepth 1 -maxdepth 1 -type d -exec test -e {}/setup.bash \; -print 2>/dev/null \
+    | xargs -n1 basename 2>/dev/null | sort -r)"
+  if [ -n "$INSTALLED" ]; then
+    PRIMARY="$(echo "$INSTALLED" | head -1)"
+    OTHERS="$(echo "$INSTALLED" | tail -n +2 | sort | paste -sd,)"
+    if [ -n "$OTHERS" ]; then
+      emit "$PRIMARY" "opt_ros" "medium" "also_installed=${OTHERS}"
+    else
+      emit "$PRIMARY" "opt_ros" "medium"
+    fi
+  fi
+fi
+
 # Fallback (still placeholder)
 emit "unknown" "none" "low"
