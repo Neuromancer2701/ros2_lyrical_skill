@@ -27,7 +27,227 @@ re-read the relevant section of this skill.
 
 ## Top traps
 
-(Populated in Task 17.)
+These are the highest-impact stale-knowledge errors. Severity-sorted (silent failures first).
+
+### [SILENT-FAIL] [Kilted] Nav 2 cmd_vel is now TwistStamped
+
+```cpp
+// WRONG — robot will not move under default Nav 2 config
+auto pub = node->create_publisher<geometry_msgs::msg::Twist>("cmd_vel", 10);
+```
+```cpp
+// RIGHT
+auto pub = node->create_publisher<geometry_msgs::msg::TwistStamped>("cmd_vel", 10);
+// Or set Nav 2 param `enable_stamped_cmd_vel: false` to opt out.
+```
+Why: Nav 2 changed the default `cmd_vel` type in Kilted. Plain `Twist` publishers and subscribers do not error — they silently fail to connect.
+
+### [SILENT-FAIL] [Kilted] `fastrtps` package renamed to `fastdds`
+
+```cmake
+# WRONG — package no longer exists under this name
+find_package(fastrtps REQUIRED)
+```
+```cmake
+# RIGHT
+find_package(fastdds REQUIRED)
+# RMW implementation name (rmw_fastrtps_cpp) is unchanged.
+```
+Why: The eProsima package was renamed in Kilted. CMake will fail to find `fastrtps`; XML profile env-var names also changed.
+
+### [RUNTIME-CRASH] [Kilted] Nav 2 BT param `error_code_names` is gone
+
+```xml
+<!-- WRONG — Nav 2 startup aborts -->
+<ComputePathToPose goal="{goal}" path="{path}"
+                   error_code_names="{path_error_code}" />
+```
+```xml
+<!-- RIGHT — use error_code_name_prefixes (per-action prefix list) -->
+<ComputePathToPose goal="{goal}" path="{path}"
+                   error_code_name_prefixes="['compute_path']" />
+```
+Why: Renamed in Kilted. Old name is rejected at parse time. Valid prefixes include `compute_path`, `follow_path`, `nav_to_pose`, `nav_thru_poses`, `dock_robot`, `undock_robot`, `route`, `assisted_teleop`, `backup`, `drive_on_heading`, `spin`, `wait`.
+
+### [BUILD-BREAK] [Kilted] Gripper controllers moved
+
+```yaml
+# WRONG — controllers no longer exist
+left_gripper:
+  type: effort_controllers/GripperActionController
+right_gripper:
+  type: position_controllers/GripperActionController
+```
+```yaml
+# RIGHT
+left_gripper:
+  type: parallel_gripper_action_controller/GripperActionController
+right_gripper:
+  type: parallel_gripper_action_controller/GripperActionController
+```
+Why: Both old gripper controllers were removed in Kilted; the parallel-gripper variant is now the unified path regardless of effort vs. position style.
+
+### [BUILD-BREAK] [Lyrical] Nav 2 plugins must derive from `nav2::LifecycleNode`
+
+```cpp
+// WRONG — pre-Lyrical plugin pattern
+class MyPlanner : public rclcpp_lifecycle::LifecycleNode {
+public:
+  MyPlanner() : rclcpp_lifecycle::LifecycleNode("my_planner") {
+    auto client = create_client<MyService>("svc");
+  }
+};
+```
+```cpp
+// RIGHT — Lyrical pattern: nav2::LifecycleNode + factory wrappers
+#include "nav2_ros_common/lifecycle_node.hpp"
+class MyPlanner : public nav2::LifecycleNode {
+public:
+  MyPlanner() : nav2::LifecycleNode("my_planner") {
+    // Factory methods on nav2::LifecycleNode — no template node argument
+    auto client = create_client<MyService>("svc");
+  }
+};
+```
+Why: Lyrical introduces typed `nav2::*` wrappers (`ServiceClient`, `ServiceServer`, `Publisher`, `Subscriber`, `SimpleActionServer`, `ActionClient`) and standardized QoS via `nav2::qos::*`. Plugins inheriting from `rclcpp_lifecycle::LifecycleNode` no longer compile cleanly under the new APIs.
+
+### [BUILD-BREAK] [Kilted] PID anti-windup config replaced
+
+```yaml
+# WRONG — these keys were removed in Kilted
+my_controller:
+  ros__parameters:
+    pid: { p: 1.0, i: 0.1, d: 0.0,
+           antiwindup: true, i_clamp_max: 5.0, i_clamp_min: -5.0 }
+```
+```yaml
+# RIGHT — use the AntiWindupStrategy enum
+my_controller:
+  ros__parameters:
+    pid: { p: 1.0, i: 0.1, d: 0.0,
+           antiwindup_strategy: "back_calculation",
+           u_min: -5.0, u_max: 5.0, tracking_time_constant: 0.1 }
+```
+Why: `control_toolbox` removed `antiwindup`, `i_clamp_max`, `i_clamp_min` in Kilted. Old YAML fails to load.
+
+### [BUILD-BREAK] [Lyrical] C++20 + Python 3.12-3.14 minimum
+
+```cmake
+# WRONG on Lyrical
+set(CMAKE_CXX_STANDARD 17)
+```
+```cmake
+# RIGHT
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+```
+Why: Lyrical Luth raises the C++ minimum to 20. Pre-20 standards still build on Kilted; on Lyrical they fail at configure or link time.
+
+### [BUILD-BREAK] [Kilted] `float128` removed from `rosidl_dynamic_typesupport`
+
+```idl
+# WRONG — type no longer supported
+struct MyMsg { float128 high_precision_value; };
+```
+```idl
+# RIGHT — use float64 or, for true 128-bit, encode as a byte sequence
+struct MyMsg { float64 high_precision_value; };
+```
+Why: Removed in Kilted's `rosidl_dynamic_typesupport`. Generators error on the type.
+
+### [BUILD-BREAK] [Kilted+Lyrical] Subscriber callback must take `std::shared_ptr<const T>`
+
+```cpp
+// WRONG — non-const removed in Jazzy, still tripping pre-Jazzy agents
+void on_msg(std::shared_ptr<std_msgs::msg::String> msg);
+```
+```cpp
+// RIGHT
+void on_msg(std::shared_ptr<const std_msgs::msg::String> msg);
+```
+Why: Removed in Jazzy and confirmed in Kilted+Lyrical. Compile error on the non-const overload.
+
+### [BEHAVIOR] [Kilted] `controller_manager` `switch_controller` defaults to strict
+
+```cpp
+// WRONG-ish — relies on best-effort behavior that no longer applies
+auto req = std::make_shared<SwitchController::Request>();
+req->activate_controllers = {"a", "b"};
+// (no strictness set — was best-effort, now strict)
+```
+```cpp
+// RIGHT — set strictness explicitly when partial activation is acceptable
+auto req = std::make_shared<SwitchController::Request>();
+req->activate_controllers = {"a", "b"};
+req->strictness = SwitchController::Request::BEST_EFFORT;
+```
+Why: Default flipped from `BEST_EFFORT` to `STRICT` in Kilted; partial-success scenarios now fail unless explicitly opted into best-effort.
+
+### [BEHAVIOR] [Kilted] `get_ordered_interfaces` strict on size mismatch
+
+```cpp
+// WRONG — relies on permissive size handling
+auto refs = get_ordered_interfaces(reference_interface_names);
+```
+```cpp
+// RIGHT — ensure input/output sizes match before calling
+if (reference_interface_names.size() != ordered_names.size()) { return error; }
+auto refs = get_ordered_interfaces(reference_interface_names);
+```
+Why: `get_ordered_interfaces` throws on mismatched input/output sizes since Kilted; previously it logged and returned partial results.
+
+### [DEPRECATION] [Kilted] `ament_target_dependencies` is being phased out
+
+```cmake
+# WRONG (still works but warns)
+ament_target_dependencies(my_node rclcpp std_msgs)
+```
+```cmake
+# RIGHT
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
+target_link_libraries(my_node PUBLIC rclcpp::rclcpp std_msgs::std_msgs__rosidl_typesupport_cpp)
+```
+Why: ROS-core packages have migrated to modern CMake imported targets; `ament_target_dependencies` emits a warning in Kilted and is on a removal path.
+
+### [DEPRECATION] [Kilted] `controller_interface::init()` no-arg overload
+
+```cpp
+// WRONG — no-arg overload is deprecated
+controller->init();
+```
+```cpp
+// RIGHT
+controller_interface::ControllerInterfaceParams params{...};
+controller->init(params);
+```
+Why: Replaced by an explicit-params overload in Kilted.
+
+### [DEPRECATION] [Lyrical] `EventsExecutor` → `EventsCBGExecutor`
+
+```cpp
+// WRONG — deprecated in Lyrical
+rclcpp::experimental::executors::EventsExecutor exec;
+```
+```cpp
+// RIGHT — callback-group-aware events executor with multi-time-source support
+rclcpp::experimental::executors::EventsCBGExecutor exec;
+```
+Why: `EventsCBGExecutor` adds CallbackGroup awareness and multi-time-source support; CPU usage is ~10-15% lower than the old `EventsExecutor`. The old type is deprecated in Lyrical.
+
+### [DEPRECATION] [Lyrical] `rclpy` set-as-array-field
+
+```python
+# WRONG — deprecated in Lyrical (will be removed in ROS M)
+msg.string_array = {"alpha", "beta", "gamma"}  # Python set
+pub.publish(msg)
+```
+```python
+# RIGHT — use list, tuple, or numpy.ndarray
+msg.string_array = ["alpha", "beta", "gamma"]
+pub.publish(msg)
+```
+Why: `rosidl_python` deprecated assigning a Python `set` to a sequence/array field in Lyrical because set ordering is non-deterministic. Removal is scheduled for ROS M.
 
 ## Per-package reference
 
