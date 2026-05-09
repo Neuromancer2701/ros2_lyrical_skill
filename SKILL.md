@@ -406,7 +406,95 @@ Sources:
 - https://github.com/ros2/rclpy
 
 ### Nav 2
-(Populated in Task 20.)
+
+#### [SILENT-FAIL] [Kilted] `cmd_vel` is now `TwistStamped` — see Top traps.
+
+#### [RUNTIME-CRASH] [Kilted] BT param `error_code_names` → `error_code_name_prefixes` — see Top traps.
+
+#### [BUILD-BREAK] [Lyrical] Plugins must derive from `nav2::LifecycleNode` — see Top traps.
+
+#### [BUILD-BREAK] [Lyrical] `action_server_result_timeout` parameter removed
+
+```yaml
+# WRONG — parameter no longer accepted
+my_action_server:
+  ros__parameters:
+    action_server_result_timeout: 30.0
+```
+```yaml
+# RIGHT — remove the parameter; result handling is now governed by
+# the action's built-in goal handle lifecycle
+my_action_server:
+  ros__parameters:
+    # action_server_result_timeout removed in Lyrical
+```
+Why: Lyrical removes `action_server_result_timeout` from Nav 2's `nav2_behavior_tree` and action plumbing; the built-in goal handle expiration takes over.
+
+#### [NEW] [Lyrical] `nav2::*` factory wrappers
+
+```cpp
+// Inside a class deriving from nav2::LifecycleNode:
+auto svc_client = create_client<MyService>("svc");      // returns nav2::ServiceClient<MyService>
+auto pub = create_publisher<MyMsg>("topic", nav2::qos::StandardTopicQoS());
+auto act = create_action_server<MyAction>("act", handle_goal, handle_cancel, handle_accepted);
+```
+Why: Replaces hand-rolled `rclcpp::Client<T>` / `rclcpp::Publisher<T>` plumbing in plugin code. Factory methods on `nav2::LifecycleNode` use the right QoS, lifecycle integration, and node template internally.
+
+#### [NEW] [Lyrical] `nav2::qos::*` profiles
+
+```cpp
+// Pick a Nav-2-standard QoS instead of rclcpp defaults:
+nav2::qos::StandardTopicQoS()         // reliable, depth 10 — default for plugin pubs/subs
+nav2::qos::LatchedPublisherQoS()      // transient_local for map-like topics
+nav2::qos::LatchedSubscriberQoS()     // matching subscriber
+nav2::qos::SensorDataQoS()            // best_effort, depth 5 — sensor streams
+```
+Why: Standardizes QoS across plugins so they bind correctly to each other's topics. Mixing in `rclcpp::SystemDefaultsQoS()` can silently fail to bind to a publisher using `nav2::qos::*`.
+
+#### [NEW] [Kilted] Route Server (`nav2_route` package)
+
+```yaml
+# Long-distance / road-network / industrial routing:
+nav2_route:
+  graph_filepath: "/path/to/graph.json"
+  costmap_topic: "/global_costmap/costmap"
+```
+Why: Graph-based navigation server for routes longer than the local Planner Server's grid. Use for warehouse / industrial / road-network workloads instead of stretching the planner.
+
+#### [NEW] [Kilted] `simple_non_charging_dock` for pallets/conveyors
+
+```cpp
+// Use the docking framework with a non-charging dock plugin
+// (replaces hand-rolled docking actions in user code):
+class MyPalletDock : public nav2_docking::SimpleNonChargingDock { /* ... */ };
+```
+Why: Built-in docking framework handles approach, alignment, and detach without a custom action server.
+
+#### [NEW] [Kilted] `nav2_loopback_sim` for physics-free testing
+
+```bash
+# Spin up a physics-free Nav 2 stack for CI/unit testing:
+ros2 launch nav2_loopback_sim loopback_sim.launch.py
+```
+Why: Skips Gazebo for quick CI runs. Robot motion is integrated by the loopback node.
+
+#### [NEW] [Kilted] `nav_msgs/msg/Goals` standard pose-list message
+
+```cpp
+// PRE-KILTED — custom message for goal lists
+struct GoalList { std::vector<geometry_msgs::msg::PoseStamped> goals; };
+```
+```cpp
+// KILTED — use the standard
+nav_msgs::msg::Goals goals;
+goals.goals = {pose1, pose2, pose3};
+```
+Why: Standard collection-of-poses message; replaces ad-hoc per-package definitions.
+
+Sources:
+- https://docs.nav2.org/migration/Jazzy.html
+- https://docs.nav2.org/migration/Kilted.html
+- https://docs.nav2.org/
 
 ### ros2_control
 (Populated in Task 21.)
