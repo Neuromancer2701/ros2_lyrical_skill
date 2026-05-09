@@ -1,0 +1,7 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+    left_gripper:
+      type: effort_controllers/GripperActionController
+    right_gripper:
+      type: position_controllers/GripperActionController

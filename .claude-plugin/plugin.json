@@ -1,0 +1,9 @@
+{
+  "name": "ros2-lyrical-skill",
+  "description": "Post-Jazzy ROS 2 knowledge — Kilted Kaiju and Lyrical Luth — for AI coding agents whose training cutoff predates these releases. Prevents silent failures, deprecated patterns, and removed APIs.",
+  "version": "0.1.0",
+  "author": { "name": "Seth M King" },
+  "homepage": "https://github.com/king-seth/ros2_lyrical_skill",
+  "repository": "https://github.com/king-seth/ros2_lyrical_skill",
+  "license": "Apache-2.0"
+}

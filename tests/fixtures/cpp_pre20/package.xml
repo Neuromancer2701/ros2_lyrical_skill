@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>my_pkg</name>
+  <version>0.0.1</version>
+  <description>Targets ROS 2 Lyrical Luth.</description>
+  <maintainer email="x@y.com">x</maintainer>
+  <license>Apache-2.0</license>
+  <depend ros_distro="lyrical">rclcpp</depend>
+</package>

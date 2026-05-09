@@ -1,0 +1,9 @@
+my_controller:
+  ros__parameters:
+    pid:
+      p: 1.0
+      i: 0.1
+      d: 0.0
+      antiwindup: true
+      i_clamp_max: 5.0
+      i_clamp_min: -5.0
