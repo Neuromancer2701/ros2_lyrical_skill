@@ -341,7 +341,69 @@ Sources:
 - https://docs.ros.org/en/rolling/Releases/Release-Jazzy-Jalisco.html
 
 ### rclpy
-(Populated in Task 19.)
+
+#### [DEPRECATION] [Lyrical] Passing a Python `set` as a sequence/array field — see Top traps.
+
+#### [NEW] [Kilted] Generics on Publisher/Subscription/Client/Server/ActionClient
+
+```python
+# WRONG (works, but type checker can't help)
+pub = node.create_publisher(String, 'chatter', 10)  # type is Publisher
+sub = node.create_subscription(String, 'chatter', cb, 10)  # type is Subscription
+```
+```python
+# RIGHT — generics propagate the message type
+from rclpy.publisher import Publisher
+from std_msgs.msg import String
+pub: Publisher[String] = node.create_publisher(String, 'chatter', 10)
+# type checkers now know msg is String inside the callback
+```
+Why: `Publisher[T]`, `Subscription[T]`, `Client[T]`, `Server[T]`, `ActionClient[T]`, `Task[T]`, `Future[T]` accept type parameters since Kilted. Generated message classes are fully statically typed in Lyrical.
+
+#### [NEW] [Kilted] `EventsExecutor` (experimental, ~10x faster)
+
+```python
+# Slower default
+from rclpy.executors import SingleThreadedExecutor
+executor = SingleThreadedExecutor()
+```
+```python
+# Kilted: opt into events executor
+from rclpy.experimental.executors import EventsExecutor
+executor = EventsExecutor()
+```
+Why: Port of the C++ events executor; benchmarks show up to ~10x lower latency vs `SingleThreadedExecutor` for IO-bound callback graphs. Still experimental; verify behavior before production use.
+
+#### [NEW] [Lyrical] `AsyncNode` (asyncio-native)
+
+```python
+# PRE-LYRICAL — awkward future-driven service calls
+future = client.call_async(request)
+rclpy.spin_until_future_complete(node, future)
+response = future.result()
+```
+```python
+# LYRICAL — true asyncio integration
+import rclpy
+from rclpy.node import AsyncNode
+
+async def main():
+    rclpy.init()
+    node = AsyncNode('my_node')
+    client = node.create_client(MyService, 'svc')
+    response = await client.call(request)         # native await
+    await node.get_clock().sleep(seconds=1.0)     # sim-time-aware
+    rclpy.shutdown()
+
+import asyncio
+asyncio.run(main())
+```
+Why: Lyrical's `AsyncNode` exposes awaitable subscription/service/timer callbacks. Removes the `spin_until_future_complete` / future-result gymnastics. Sim-time-aware sleeps work correctly under `/clock`.
+
+Sources:
+- https://docs.ros.org/en/rolling/Releases/Release-Lyrical-Luth.html
+- https://docs.ros.org/en/rolling/Releases/Release-Kilted-Kaiju.html
+- https://github.com/ros2/rclpy
 
 ### Nav 2
 (Populated in Task 20.)
