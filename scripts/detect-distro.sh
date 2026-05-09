@@ -22,5 +22,14 @@ if [ -n "${ROS_DISTRO:-}" ]; then
   emit "$ROS_DISTRO" "env" "high"
 fi
 
-# Fallback (placeholder until later sources are added)
+# Source 2: package.xml ros_distro attribute (search CWD recursively, shallow)
+PACKAGE_XML="$(find . -maxdepth 3 -name package.xml -print -quit 2>/dev/null)"
+if [ -n "$PACKAGE_XML" ]; then
+  DISTRO_FROM_XML="$(grep -oE 'ros_distro="[a-z]+"' "$PACKAGE_XML" | head -1 | sed -E 's/ros_distro="([a-z]+)"/\1/')"
+  if [ -n "$DISTRO_FROM_XML" ]; then
+    emit "$DISTRO_FROM_XML" "package_xml" "high"
+  fi
+fi
+
+# Fallback (still placeholder)
 emit "unknown" "none" "low"
